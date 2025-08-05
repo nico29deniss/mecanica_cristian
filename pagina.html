@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mecánica Cristian - Sistema</title>
+<style>
+  /* --- Estilos generales --- */
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; background: #f4f6f8; color: #333;
+  }
+  header {
+    background: #003366; color: white; padding: 15px 20px; font-size: 1.5rem;
+    text-align: center; font-weight: bold; letter-spacing: 1px;
+  }
+  nav {
+    background: #00509e; display: flex; justify-content: center;
+    gap: 20px; padding: 12px 0;
+  }
+  nav a {
+    color: #cce7ff; text-decoration: none; font-weight: 600; font-size: 1.1rem;
+    padding: 6px 15px; border-radius: 5px; transition: background 0.3s;
+  }
+  nav a:hover, nav a.active {
+    background: #82c0ff; color: #003366;
+  }
+  #contenido {
+    padding: 20px; max-width: 1200px; margin: auto;
+  }
+  .card {
+    background: white; border-radius: 10px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+    padding: 20px;
+  }
+  h3 {
+    margin-top: 0; margin-bottom: 15px; color: #00509e;
+  }
+  table {
+    width: 100%; border-collapse: collapse; margin-top: 10px;
+  }
+  th, td {
+    border: 1px solid #ddd; padding: 8px; text-align: left;
+  }
+  th {
+    background-color: #00509e; color: white;
+  }
+  .actions {
+    margin-bottom: 10px; display: flex; justify-content: space-between; flex-wrap: wrap;
+    gap: 10px;
+  }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    padding: 8px; border: 1px solid #ccc; border-radius: 5px;
+    font-size: 1rem; width: 100%;
+    box-sizing: border-box;
+  }
+  input[type="number"] {
+    max-width: 100px;
+  }
+  button {
+    background: #00509e; color: white; border: none; padding: 8px 15px;
+    border-radius: 5px; cursor: pointer; font-weight: 600;
+    transition: background 0.3s;
+  }
+  button:hover {
+    background: #003366;
+  }
+  .edit-btn {
+    background: #00aaff; padding: 5px 10px; border-radius: 4px;
+  }
+  .edit-btn:hover {
+    background: #0077cc;
+  }
+
+  /* Estados colores */
+  .status-terminado { color: green; font-weight: bold; }
+  .status-enproceso { color: orange; font-weight: bold; }
+  .status-pendientecobro { color: red; font-weight: bold; }
+
+  /* Modales */
+  .modal {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: none; justify-content: center; align-items: center;
+    z-index: 1000;
+  }
+  .modal-content {
+    background: white; border-radius: 10px; padding: 25px;
+    max-width: 900px; width: 95%; max-height: 90vh;
+    overflow-y: auto; box-sizing: border-box;
+  }
+  .modal-content h4 {
+    margin-top: 0; margin-bottom: 15px; color: #00509e;
+  }
+  .modal-content label {
+    display: block; margin-top: 12px; font-weight: 600;
+  }
+  .modal-content textarea {
+    resize: vertical;
+  }
+  .modal-actions {
+    margin-top: 20px; text-align: right;
+  }
+  .close-btn {
+    background: #e74c3c; margin-right: 10px;
+  }
+  .abonos-list {
+    margin-top: 10px; max-height: 120px; overflow-y: auto;
+    border: 1px solid #ccc; padding: 10px; border-radius: 5px;
+    font-size: 0.9rem;
+    background: #f9f9f9;
+  }
+  .abonos-list div {
+    margin-bottom: 6px;
+  }
+  /* Responsive */
+  @media (max-width: 768px) {
+    nav { flex-direction: column; align-items: center; }
+    .actions { flex-direction: column; }
+    input[type="text"], button { width: 100%; max-width: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>MECÁNICA CRISTIAN</header>
+<nav>
+  <a href="#" id="linkClientes" class="active" onclick="mostrarClientes()">Clientes</a>
+  <a href="#" id="linkRepuestos" onclick="mostrarRepuestos()">Repuestos</a>
+  <a href="#" id="linkDeudas" onclick="mostrarDeudas()">Deudas Pendientes</a>
+  <a href="#" id="linkTrabajos" onclick="mostrarTrabajos()">Trabajos en Proceso</a>
+</nav>
+
+<div id="contenido"></div>
+
+<!-- Modal Clientes -->
+<div id="modalCliente" class="modal">
+  <div class="modal-content">
+    <h4 id="tituloModalCliente">Agregar Cliente</h4>
+    <label>Nombre:</label>
+    <input type="text" id="cliNombre" />
+    <label>Teléfono:</label>
+    <input type="text" id="cliTelefono" />
+    <label>Dirección:</label>
+    <input type="text" id="cliDireccion" />
+    <label>RUC:</label>
+    <input type="text" id="cliRuc" />
+    <label>Correo:</label>
+    <input type="text" id="cliCorreo" />
+    <div class="modal-actions">
+      <button class="close-btn" onclick="cerrarModalCliente()">Cancelar</button>
+      <button onclick="guardarCliente()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Repuestos -->
+<div id="modalRepuesto" class="modal">
+  <div class="modal-content">
+    <h4 id="tituloModalRepuesto">Agregar Repuesto</h4>
+    <label>Nombre:</label>
+    <input type="text" id="repNombre" />
+    <label>Código:</label>
+    <input type="text" id="repCodigo" />
+    <label>Descripción:</label>
+    <textarea id="repDescripcion" rows="3"></textarea>
+    <label>Precio:</label>
+    <input type="number" id="repPrecio" min="0" step="0.01" />
+    <label>Ubicación:</label>
+    <input type="text" id="repUbicacion" />
+    <div class="modal-actions">
+      <button class="close-btn" onclick="cerrarModalRepuesto()">Cancelar</button>
+      <button onclick="guardarRepuesto()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Deuda -->
+<div id="modalDeuda" class="modal">
+  <div class="modal-content">
+    <h4 id="tituloModalDeuda">Agregar Deuda</h4>
+    <label>Carro:</label>
+    <input type="text" id="deudaNombre" />
+    <label>Cliente:</label>
+    <select id="deudaCliente"></select>
+    <label>Fecha:</label>
+    <input type="date" id="deudaFecha" />
+    <label>Deuda Total:</label>
+    <input type="number" id="deudaPendiente" min="0" step="0.01" />
+    <label>Abonos:</label>
+    <div class="abonos-list" id="listaAbonos"><i>No hay abonos registrados.</i></div>
+    <label>Fecha abono:</label>
+    <input type="date" id="inputFechaAbono" />
+    <label>Monto abono:</label>
+    <input type="number" id="inputMontoAbono" min="0" step="0.01" />
+    <div class="modal-actions">
+      <button class="close-btn" onclick="cerrarModalDeuda()">Cancelar</button>
+      <button onclick="guardarDeuda()">Guardar</button>
+      <button id="btnAgregarAbono" onclick="agregarAbono()">Agregar Abono</button>
+      <button id="btnEliminarDeuda" onclick="eliminarDeuda()" style="background:#e74c3c; display:none;">Eliminar Deuda</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Nuevo Trabajo -->
+<div id="modalNuevoTrabajo" class="modal">
+  <div class="modal-content">
+    <h4>Nuevo Trabajo</h4>
+    <label>Cliente:</label>
+    <select id="nuevoCli"></select>
+    <label>Carro:</label>
+    <input type="text" id="nuevoCarro" />
+    <label>Trabajo realizado:</label>
+    <textarea id="nuevoRealizado" rows="3"></textarea>
+    <label>Fecha:</label>
+    <input type="date" id="nuevoFecha" />
+    <label>Mano de obra ($):</label>
+    <input type="number" id="nuevoMano" min="0" step="0.01" />
+    <div class="modal-actions">
+      <button class="close-btn" onclick="cerrarModalNuevoTrabajo()">Cancelar</button>
+      <button onclick="guardarNuevoTrabajo()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detalle Trabajo -->
+<div id="modalDetalleTrabajo" class="modal">
+  <div class="modal-content">
+    <h4>Detalle Trabajo</h4>
+    <label>Cliente:</label>
+    <select id="trabajoClienteSelect"></select>
+    <label>Carro:</label>
+    <input type="text" id="trabajoCarroInput" />
+    <label>Trabajo realizado:</label>
+    <textarea id="trabajoRealizadoInput" rows="3"></textarea>
+    <label>Fecha:</label>
+    <input type="date" id="trabajoFechaInput" />
+    <label>Mano de obra ($):</label>
+    <input type="number" id="trabajoManoObraInput" min="0" step="0.01" />
+    <label>Estado:</label>
+    <select id="trabajoEstadoSelect">
+      <option>Pendiente de cobro</option>
+      <option>En proceso</option>
+      <option>Terminado</option>
+    </select>
+
+    <h4 style="margin-top: 20px;">Repuestos usados</h4>
+    <table id="tablaRepuestosTrabajo">
+      <thead>
+        <tr>
+          <th>Nombre</th><th>Código</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th>Eliminar</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <label>Buscar repuesto para agregar:</label>
+    <input type="text" id="inputBuscarRepuesto" oninput="filtrarRepuestosTrabajo()" placeholder="Buscar repuesto..." />
+    <select id="selectAgregarRepuesto" size="5" style="width: 100%; max-height: 150px;"></select>
+    <label>Cantidad:</label>
+    <input type="number" id="cantidadRepuesto" min="1" value="1" style="max-width: 100px;" />
+    <button style="margin-top:10px;" onclick="agregarRepuestoAlTrabajo()">Agregar repuesto</button>
+
+    <h3 id="totalTrabajo" style="color: red; margin-top: 20px; text-align: right;">TOTAL: $0.00</h3>
+
+    <div class="modal-actions">
+      <button class="close-btn" onclick="cerrarModalDetalleTrabajo()">Cancelar</button>
+      <button onclick="guardarCambiosTrabajo()">Guardar Cambios</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Datos iniciales simulados
+  let clientes = [
+    {nombre: "Juan Pérez", telefono: "0999999999", direccion: "Av. Siempre Viva 123", ruc: "1234567890", correo: "juan@mail.com"},
+    {nombre: "María López", telefono: "0988888888", direccion: "Calle Falsa 456", ruc: "0987654321", correo: "maria@mail.com"}
+  ];
+  let repuestos = [
+    {nombre: "Filtro de aceite", codigo: "F001", descripcion: "Filtro para motor", precio: 15.50, ubicacion: "Estante 3"},
+    {nombre: "Bujía", codigo: "B002", descripcion: "Bujía para motor 1.6", precio: 8.00, ubicacion: "Estante 1"}
+  ];
+  let deudas = [];
+  let trabajos = [];
+
+  let editingClienteIndex = null;
+  let editingRepuestoIndex = null;
+  let editingDeudaIndex = null;
+  let trabajoSeleccionadoId = null;
+
+  // ------- Funciones Clientes -------
+  function mostrarClientes() {
+    activarMenu("linkClientes");
+    const contenido = document.getElementById("contenido");
+    contenido.innerHTML = `
+      <div class="card"><h3>Clientes</h3>
+      <div class="actions">
+        <input type="text" id="buscarClientes" placeholder="🔍 Buscar clientes" oninput="filtrarClientes()" />
+        <button onclick="abrirModalCliente()">+ Agregar Cliente</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Nombre</th><th>Teléfono</th><th>Dirección</th><th>RUC</th><th>Correo</th><th>Acciones</th>
+        </tr></thead>
+        <tbody>
+          ${clientes.map((c,i) => `
+            <tr>
+              <td>${c.nombre}</td><td>${c.telefono}</td><td>${c.direccion}</td><td>${c.ruc}</td><td>${c.correo}</td>
+              <td><button class="edit-btn" onclick="abrirModalCliente(${i})">Editar</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      </div>`;
+  }
+  function filtrarClientes() {
+    const q = document.getElementById("buscarClientes").value.toLowerCase();
+    document.querySelectorAll("#contenido table tbody tr").forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  }
+  function abrirModalCliente(index=null) {
+    editingClienteIndex = index;
+    document.getElementById("modalCliente").style.display = "flex";
+    document.getElementById("tituloModalCliente").textContent = index === null ? "Agregar Cliente" : "Editar Cliente";
+    if(index === null){
+      document.getElementById("cliNombre").value = "";
+      document.getElementById("cliTelefono").value = "";
+      document.getElementById("cliDireccion").value = "";
+      document.getElementById("cliRuc").value = "";
+      document.getElementById("cliCorreo").value = "";
+    } else {
+      const c = clientes[index];
+      document.getElementById("cliNombre").value = c.nombre;
+      document.getElementById("cliTelefono").value = c.telefono;
+      document.getElementById("cliDireccion").value = c.direccion;
+      document.getElementById("cliRuc").value = c.ruc;
+      document.getElementById("cliCorreo").value = c.correo;
+    }
+  }
+  function cerrarModalCliente() {
+    document.getElementById("modalCliente").style.display = "none";
+  }
+  function guardarCliente() {
+    const nombre = document.getElementById("cliNombre").value.trim();
+    const telefono = document.getElementById("cliTelefono").value.trim();
+    const direccion = document.getElementById("cliDireccion").value.trim();
+    const ruc = document.getElementById("cliRuc").value.trim();
+    const correo = document.getElementById("cliCorreo").value.trim();
+    if(!nombre) { alert("El nombre es obligatorio"); return; }
+    if(editingClienteIndex === null) {
+      clientes.push({nombre, telefono, direccion, ruc, correo});
+    } else {
+      clientes[editingClienteIndex] = {nombre, telefono, direccion, ruc, correo};
+    }
+    cerrarModalCliente();
+    mostrarClientes();
+  }
+
+  // ------- Funciones Repuestos -------
+  function mostrarRepuestos() {
+    activarMenu("linkRepuestos");
+    const contenido = document.getElementById("contenido");
+    contenido.innerHTML = `
+      <div class="card"><h3>Repuestos</h3>
+      <div class="actions">
+        <input type="text" id="buscarRepuestos" placeholder="🔍 Buscar repuestos" oninput="filtrarRepuestos()" />
+        <button onclick="abrirModalRepuesto()">+ Agregar Repuesto</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Nombre</th><th>Código</th><th>Descripción</th><th>Precio</th><th>Ubicación</th><th>Acciones</th>
+        </tr></thead>
+        <tbody>
+          ${repuestos.map((r,i) => `
+            <tr>
+              <td>${r.nombre}</td><td>${r.codigo}</td><td>${r.descripcion}</td>
+              <td>$${r.precio.toFixed(2)}</td><td>${r.ubicacion}</td>
+              <td><button class="edit-btn" onclick="abrirModalRepuesto(${i})">Editar</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      </div>`;
+  }
+  function filtrarRepuestos() {
+    const q = document.getElementById("buscarRepuestos").value.toLowerCase();
+    document.querySelectorAll("#contenido table tbody tr").forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  }
+  function abrirModalRepuesto(index=null) {
+    editingRepuestoIndex = index;
+    document.getElementById("modalRepuesto").style.display = "flex";
+    document.getElementById("tituloModalRepuesto").textContent = index === null ? "Agregar Repuesto" : "Editar Repuesto";
+    if(index === null){
+      document.getElementById("repNombre").value = "";
+      document.getElementById("repCodigo").value = "";
+      document.getElementById("repDescripcion").value = "";
+      document.getElementById("repPrecio").value = "";
+      document.getElementById("repUbicacion").value = "";
+    } else {
+      const r = repuestos[index];
+      document.getElementById("repNombre").value = r.nombre;
+      document.getElementById("repCodigo").value = r.codigo;
+      document.getElementById("repDescripcion").value = r.descripcion;
+      document.getElementById("repPrecio").value = r.precio;
+      document.getElementById("repUbicacion").value = r.ubicacion;
+    }
+  }
+  function cerrarModalRepuesto() {
+    document.getElementById("modalRepuesto").style.display = "none";
+  }
+  function guardarRepuesto() {
+    const nombre = document.getElementById("repNombre").value.trim();
+    const codigo = document.getElementById("repCodigo").value.trim();
+    const descripcion = document.getElementById("repDescripcion").value.trim();
+    const precio = parseFloat(document.getElementById("repPrecio").value);
+    const ubicacion = document.getElementById("repUbicacion").value.trim();
+    if(!nombre || !codigo || isNaN(precio)) {
+      alert("Nombre, código y precio son obligatorios y deben ser válidos");
+      return;
+    }
+    if(editingRepuestoIndex === null) {
+      repuestos.push({nombre,codigo,descripcion,precio,ubicacion});
+    } else {
+      repuestos[editingRepuestoIndex] = {nombre,codigo,descripcion,precio,ubicacion};
+    }
+    cerrarModalRepuesto();
+    mostrarRepuestos();
+  }
+
+  // ------- Funciones Deudas -------
+  function mostrarDeudas() {
+    activarMenu("linkDeudas");
+    const contenido = document.getElementById("contenido");
+    contenido.innerHTML = `
+      <div class="card"><h3>Deudas Pendientes</h3>
+      <div class="actions">
+        <input type="text" id="buscarDeudas" placeholder="🔍 Buscar deudas" oninput="filtrarDeudas()" />
+        <button onclick="abrirModalDeuda()">+ Agregar Deuda</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Carro</th><th>Cliente</th><th>Fecha</th><th>Deuda Pendiente</th><th>Abonos</th><th>Acciones</th>
+        </tr></thead>
+        <tbody>
+          ${deudas.map((d,i) => `
+            <tr>
+              <td>${d.nombre}</td><td>${d.cliente}</td><td>${d.fecha}</td>
+              <td>$${d.saldo.toFixed(2)}</td>
+              <td>
+                ${d.abonos.length === 0 ? "Sin abonos" : d.abonos.map(a => `<div>${a.fecha} - $${a.monto.toFixed(2)}</div>`).join("")}
+              </td>
+              <td>
+                <button class="edit-btn" onclick="abrirModalDeuda(${i})">Editar</button>
+                ${d.saldo === 0 ? `<button style="background:#e74c3c; margin-left:5px;" onclick="eliminarDeuda(${i})">Eliminar</button>` : ''}
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      </div>`;
+  }
+  function filtrarDeudas() {
+    const q = document.getElementById("buscarDeudas").value.toLowerCase();
+    document.querySelectorAll("#contenido table tbody tr").forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  }
+  function abrirModalDeuda(index=null) {
+    editingDeudaIndex = index;
+    document.getElementById("modalDeuda").style.display = "flex";
+    document.getElementById("btnEliminarDeuda").style.display = "none";
+    if(index === null) {
+      document.getElementById("tituloModalDeuda").textContent = "Agregar Deuda";
+      document.getElementById("deudaNombre").value = "";
+      cargarClientesSelect("deudaCliente", null);
+      document.getElementById("deudaFecha").valueAsDate = new Date();
+      document.getElementById("deudaPendiente").value = "";
+      document.getElementById("listaAbonos").innerHTML = "<i>No hay abonos registrados.</i>";
+      document.getElementById("inputFechaAbono").value = "";
+      document.getElementById("inputMontoAbono").value = "";
+    } else {
+      const d = deudas[index];
+      document.getElementById("tituloModalDeuda").textContent = "Editar Deuda";
+      document.getElementById("deudaNombre").value = d.nombre;
+      cargarClientesSelect("deudaCliente", d.cliente);
+      document.getElementById("deudaFecha").value = d.fecha;
+      document.getElementById("deudaPendiente").value = d.saldo.toFixed(2);
+      renderAbonos(d.abonos);
+      if(d.saldo === 0) {
+        document.getElementById("btnEliminarDeuda").style.display = "inline-block";
+      }
+      document.getElementById("inputFechaAbono").value = "";
+      document.getElementById("inputMontoAbono").value = "";
+    }
+  }
+  function cargarClientesSelect(idSelect, clienteSel) {
+    const sel = document.getElementById(idSelect);
+    sel.innerHTML = "";
+    clientes.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.nombre;
+      opt.textContent = c.nombre;
+      if(clienteSel && clienteSel === c.nombre) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+  function renderAbonos(abonos) {
+    const cont = document.getElementById("listaAbonos");
+    if(abonos.length === 0) {
+      cont.innerHTML = "<i>No hay abonos registrados.</i>";
+      return;
+    }
+    cont.innerHTML = "";
+    abonos.forEach(a => {
+      const div = document.createElement("div");
+      div.textContent = `${a.fecha} - $${a.monto.toFixed(2)}`;
+      cont.appendChild(div);
+    });
+  }
+  function guardarDeuda() {
+    const nombre = document.getElementById("deudaNombre").value.trim();
+    const cliente = document.getElementById("deudaCliente").value;
+    const fecha = document.getElementById("deudaFecha").value;
+    let saldo = parseFloat(document.getElementById("deudaPendiente").value);
+    if(!nombre || !cliente || !fecha || isNaN(saldo)) {
+      alert("Todos los campos son obligatorios y saldo debe ser un número válido");
+      return;
+    }
+    if(editingDeudaIndex === null) {
+      deudas.push({nombre, cliente, fecha, saldo, abonos: []});
+    } else {
+      deudas[editingDeudaIndex].nombre = nombre;
+      deudas[editingDeudaIndex].cliente = cliente;
+      deudas[editingDeudaIndex].fecha = fecha;
+      deudas[editingDeudaIndex].saldo = saldo;
+      // abonos quedan igual
+    }
+    cerrarModalDeuda();
+    mostrarDeudas();
+  }
+  function agregarAbono() {
+    if(editingDeudaIndex === null) {
+      alert("Primero debe guardar la deuda");
+      return;
+    }
+    const fechaAbono = document.getElementById("inputFechaAbono").value;
+    let montoAbono = parseFloat(document.getElementById("inputMontoAbono").value);
+    if(!fechaAbono || isNaN(montoAbono) || montoAbono <= 0) {
+      alert("Ingrese fecha y monto válidos para el abono");
+      return;
+    }
+    const deuda = deudas[editingDeudaIndex];
+    if(montoAbono > deuda.saldo) {
+      alert("El monto del abono no puede ser mayor al saldo pendiente");
+      return;
+    }
+    deuda.abonos.push({fecha: fechaAbono, monto: montoAbono});
+    deuda.saldo -= montoAbono;
+    if(deuda.saldo < 0) deuda.saldo = 0;
+    renderAbonos(deuda.abonos);
+    document.getElementById("deudaPendiente").value = deuda.saldo.toFixed(2);
+    document.getElementById("inputFechaAbono").value = "";
+    document.getElementById("inputMontoAbono").value = "";
+    if(deuda.saldo === 0) {
+      document.getElementById("btnEliminarDeuda").style.display = "inline-block";
+      sincronizarDeudasConTrabajos();
+    }
+    mostrarDeudas();
+  }
+  function eliminarDeuda(i = null) {
+    if(i !== null) {
+      if(confirm("¿Está seguro que desea eliminar esta deuda?")) {
+        deudas.splice(i,1);
+        mostrarDeudas();
+      }
+      return;
+    }
+    // Desde modal
+    if(confirm("¿Está seguro que desea eliminar esta deuda?")) {
+      deudas.splice(editingDeudaIndex,1);
+      cerrarModalDeuda();
+      mostrarDeudas();
+    }
+  }
+
+  // ------- Funciones Trabajos -------
+  function mostrarTrabajos() {
+    activarMenu("linkTrabajos");
+    const contenido = document.getElementById("contenido");
+    contenido.innerHTML = `
+      <div class="card"><h3>Trabajos en Proceso</h3>
+      <div class="actions">
+        <input type="text" id="buscarTrabajos" placeholder="🔍 Buscar trabajos" oninput="filtrarTrabajos()" />
+        <button onclick="abrirModalNuevoTrabajo()">+ Nuevo Trabajo</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Cliente</th><th>Carro</th><th>Fecha</th><th>Mano de obra</th><th>Valor Total</th><th>Estado</th><th>Acciones</th>
+        </tr></thead>
+        <tbody>
+          ${trabajos.map((t,i) => `
+            <tr>
+              <td>${t.cliente}</td><td>${t.carro}</td><td>${t.fecha}</td>
+              <td>$${t.manoObra.toFixed(2)}</td>
+              <td>$${calcularTotalTrabajo(t).toFixed(2)}</td>
+              <td class="${claseEstado(t.estado)}">${t.estado}</td>
+              <td><button class="edit-btn" onclick="abrirModalDetalleTrabajo(${i})">Editar</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      </div>`;
+  }
+  function filtrarTrabajos() {
+    const q = document.getElementById("buscarTrabajos").value.toLowerCase();
+    document.querySelectorAll("#contenido table tbody tr").forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  }
+  function claseEstado(estado) {
+    switch(estado) {
+      case "Terminado": return "status-terminado";
+      case "En proceso": return "status-enproceso";
+      case "Pendiente de cobro": return "status-pendientecobro";
+      default: return "";
+    }
+  }
+  function abrirModalNuevoTrabajo() {
+    document.getElementById("modalNuevoTrabajo").style.display = "flex";
+    cargarClientesSelect("nuevoCli", null);
+    document.getElementById("nuevoCarro").value = "";
+    document.getElementById("nuevoRealizado").value = "";
+    document.getElementById("nuevoFecha").valueAsDate = new Date();
+    document.getElementById("nuevoMano").value = "";
+  }
+  function cerrarModalNuevoTrabajo() {
+    document.getElementById("modalNuevoTrabajo").style.display = "none";
+  }
+  function guardarNuevoTrabajo() {
+    const cliente = document.getElementById("nuevoCli").value;
+    const carro = document.getElementById("nuevoCarro").value.trim();
+    const realizado = document.getElementById("nuevoRealizado").value.trim();
+    const fecha = document.getElementById("nuevoFecha").value;
+    const manoObra = parseFloat(document.getElementById("nuevoMano").value);
+    if(!cliente || !carro || !realizado || !fecha || isNaN(manoObra)) {
+      alert("Todos los campos son obligatorios y mano de obra debe ser un número válido.");
+      return;
+    }
+    // Nuevo id para trabajo
+    const id = Date.now();
+    trabajos.push({id, cliente, carro, trabajoRealizado: realizado, fecha, manoObra, estado: "En proceso", repuestosUsados: []});
+    cerrarModalNuevoTrabajo();
+    mostrarTrabajos();
+    sincronizarDeudasConTrabajos();
+  }
+
+  function abrirModalDetalleTrabajo(index) {
+    trabajoSeleccionadoId = trabajos[index].id;
+    const trabajo = trabajos[index];
+    document.getElementById("modalDetalleTrabajo").style.display = "flex";
+    cargarClientesSelect("trabajoClienteSelect", trabajo.cliente);
+    document.getElementById("trabajoCarroInput").value = trabajo.carro;
+    document.getElementById("trabajoRealizadoInput").value = trabajo.trabajoRealizado;
+    document.getElementById("trabajoFechaInput").value = trabajo.fecha;
+    document.getElementById("trabajoManoObraInput").value = trabajo.manoObra;
+    document.getElementById("trabajoEstadoSelect").value = trabajo.estado;
+    mostrarRepuestosEnTrabajo(trabajo.repuestosUsados);
+    actualizarTotalTrabajo();
+  }
+  function cerrarModalDetalleTrabajo() {
+    document.getElementById("modalDetalleTrabajo").style.display = "none";
+  }
+  function mostrarRepuestosEnTrabajo(repuestosUsados) {
+    const tbody = document.querySelector("#tablaRepuestosTrabajo tbody");
+    tbody.innerHTML = "";
+    repuestosUsados.forEach((r, i) => {
+      const fila = document.createElement("tr");
+      const subtotal = (r.precio * r.cantidad).toFixed(2);
+      fila.innerHTML = `
+        <td>${r.nombre}</td>
+        <td>${r.codigo}</td>
+        <td>$${r.precio.toFixed(2)}</td>
+        <td><input type="number" min="1" value="${r.cantidad}" onchange="cambiarCantidadRepuesto(${i}, this.value)" style="width:60px;" /></td>
+        <td>$${subtotal}</td>
+        <td><button style="background:#e74c3c;" onclick="eliminarRepuestoDelTrabajo(${i})">X</button></td>
+      `;
+      tbody.appendChild(fila);
+    });
+  }
+  function cambiarCantidadRepuesto(i, cantidad) {
+    cantidad = parseInt(cantidad);
+    if(isNaN(cantidad) || cantidad < 1) {
+      alert("Cantidad mínima 1");
+      mostrarRepuestosEnTrabajo(trabajos.find(t => t.id === trabajoSeleccionadoId).repuestosUsados);
+      return;
+    }
+    const trabajo = trabajos.find(t => t.id === trabajoSeleccionadoId);
+    trabajo.repuestosUsados[i].cantidad = cantidad;
+    mostrarRepuestosEnTrabajo(trabajo.repuestosUsados);
+    actualizarTotalTrabajo();
+  }
+  function eliminarRepuestoDelTrabajo(i) {
+    const trabajo = trabajos.find(t => t.id === trabajoSeleccionadoId);
+    trabajo.repuestosUsados.splice(i,1);
+    mostrarRepuestosEnTrabajo(trabajo.repuestosUsados);
+    actualizarTotalTrabajo();
+  }
+  function filtrarRepuestosTrabajo() {
+    const q = document.getElementById("inputBuscarRepuesto").value.toLowerCase();
+    const select = document.getElementById("selectAgregarRepuesto");
+    select.innerHTML = "";
+    repuestos.forEach((r,i) => {
+      const texto = `${r.nombre} (${r.codigo})`.toLowerCase();
+      if(texto.includes(q)) {
+        const option = document.createElement("option");
+        option.value = i;
+        option.textContent = `${r.nombre} (${r.codigo}) - $${r.precio.toFixed(2)}`;
+        select.appendChild(option);
+      }
+    });
+  }
+  function agregarRepuestoAlTrabajo() {
+    const select = document.getElementById("selectAgregarRepuesto");
+    const cantidadInput = document.getElementById("cantidadRepuesto");
+    if(select.selectedIndex === -1) {
+      alert("Seleccione un repuesto para agregar");
+      return;
+    }
+    const repuestoIndex = parseInt(select.value);
+    const cantidad = parseInt(cantidadInput.value);
+    if(isNaN(cantidad) || cantidad < 1) {
+      alert("Cantidad mínima 1");
+      return;
+    }
+    const repuesto = repuestos[repuestoIndex];
+    const trabajo = trabajos.find(t => t.id === trabajoSeleccionadoId);
+    // Si ya existe en repuestos usados, sumamos cantidad
+    const existente = trabajo.repuestosUsados.find(r => r.codigo === repuesto.codigo);
+    if(existente) {
+      existente.cantidad += cantidad;
+    } else {
+      trabajo.repuestosUsados.push({...repuesto, cantidad});
+    }
+    mostrarRepuestosEnTrabajo(trabajo.repuestosUsados);
+    actualizarTotalTrabajo();
+  }
+  function actualizarTotalTrabajo() {
+    const trabajo = trabajos.find(t => t.id === trabajoSeleccionadoId);
+    if(!trabajo) return;
+    const totalRepuestos = trabajo.repuestosUsados.reduce((acc, r) => acc + r.precio * r.cantidad, 0);
+    const total = totalRepuestos + trabajo.manoObra;
+    document.getElementById("totalTrabajo").textContent = `TOTAL: $${total.toFixed(2)}`;
+  }
+  function guardarCambiosTrabajo() {
+    const trabajo = trabajos.find(t => t.id === trabajoSeleccionadoId);
+    if(!trabajo) return;
+
+    const cliente = document.getElementById("trabajoClienteSelect").value;
+    const carro = document.getElementById("trabajoCarroInput").value.trim();
+    const realizado = document.getElementById("trabajoRealizadoInput").value.trim();
+    const fecha = document.getElementById("trabajoFechaInput").value;
+    const manoObra = parseFloat(document.getElementById("trabajoManoObraInput").value);
+    const estado = document.getElementById("trabajoEstadoSelect").value;
+
+    if(!cliente || !carro || !realizado || !fecha || isNaN(manoObra)) {
+      alert("Todos los campos son obligatorios y mano de obra debe ser número válido");
+      return;
+    }
+
+    trabajo.cliente = cliente;
+    trabajo.carro = carro;
+    trabajo.trabajoRealizado = realizado;
+    trabajo.fecha = fecha;
+    trabajo.manoObra = manoObra;
+    trabajo.estado = estado;
+
+    cerrarModalDetalleTrabajo();
+    mostrarTrabajos();
+    sincronizarDeudasConTrabajos();
+  }
+
+  // ----------- Sincronización Deudas y Trabajos ------------
+  function sincronizarDeudasConTrabajos() {
+    // Para cada trabajo con estado Pendiente de cobro, debe existir una deuda
+    // si no existe, crearla. Si cambió a otro estado, eliminar deuda si existe y saldo 0.
+    // Deudas eliminadas solo si saldo 0.
+    const trabajosPendientes = trabajos.filter(t => t.estado === "Pendiente de cobro");
+    // Agregar deudas faltantes
+    trabajosPendientes.forEach(t => {
+      let deuda = deudas.find(d => d.nombre === t.carro && d.cliente === t.cliente);
+      if(!deuda) {
+        deudas.push({
+          nombre: t.carro,
+          cliente: t.cliente,
+          fecha: t.fecha,
+          saldo: calcularTotalTrabajo(t),
+          abonos: []
+        });
+      } else {
+        // Actualizar saldo si cambio en trabajo
+        deuda.saldo = calcularTotalTrabajo(t);
+        deuda.fecha = t.fecha;
+      }
+    });
+    // Eliminar deudas que ya no tienen trabajo pendiente o saldo 0
+    deudas = deudas.filter(d => {
+      const trabajoRelacionado = trabajos.find(t => t.carro === d.nombre && t.cliente === d.cliente && t.estado === "Pendiente de cobro");
+      if(!trabajoRelacionado) return false; // quitar deuda si no existe trabajo pendiente
+      if(d.saldo === 0) return false; // quitar si saldo pagado
+      return true;
+    });
+  }
+
+  function calcularTotalTrabajo(trabajo) {
+    const totalRepuestos = trabajo.repuestosUsados.reduce((acc, r) => acc + r.precio * r.cantidad, 0);
+    return totalRepuestos + trabajo.manoObra;
+  }
+
+  // --------- Navegación y utilidades -----------
+  function activarMenu(id) {
+    ["linkClientes","linkRepuestos","linkDeudas","linkTrabajos"].forEach(i => {
+      document.getElementById(i).classList.remove("active");
+    });
+    document.getElementById(id).classList.add("active");
+  }
+
+  // Mostrar clientes por defecto
+  mostrarClientes();
+</script>
+
+</body>
+</html>
